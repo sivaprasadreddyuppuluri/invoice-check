@@ -1,0 +1,13 @@
+{
+  "name": "invoice-check",
+  "purpose": "Checks supplier invoices against their contracts and shows the clause behind every finding",
+  "owner": "Siva Uppuluri",
+  "mode": "solo",
+  "stack": "python-streamlit-fastapi",
+  "visibility": "private",
+  "deploy": "none",
+  "url": "none",
+  "region": "none",
+  "last_maintained": "never",
+  "last_security_scan": "never"
+}

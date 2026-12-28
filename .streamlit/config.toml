@@ -1,0 +1,35 @@
+# Light, neutral look. Secrets do NOT belong here (they're in .env).
+[theme]
+base = "light"
+primaryColor = "#111827"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f4f5f7"
+textColor = "#1f2937"
+borderColor = "#e5e7eb"
+font = "Inter, sans-serif"
+baseRadius = "0.75rem"
+buttonRadius = "0.75rem"
+showWidgetBorder = true
+
+# Inter is served by the app itself (src/invoice_check/static/fonts/), not by Google
+# Fonts. Licence: static/fonts/Inter-LICENSE.txt (SIL OFL 1.1).
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/InterVariable.woff2"
+weight = "100 900"
+style = "normal"
+
+[server]
+# Only this computer can open the app. It has no login.
+address = "localhost"
+# Serves src/invoice_check/static/ (the bundled font) at app/static/.
+enableStaticServing = true
+# Invoices are small; this keeps huge files out.
+maxUploadSize = 10
+
+[browser]
+# No usage statistics to Streamlit.
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
