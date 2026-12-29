@@ -3,6 +3,7 @@ name = "invoice-check"
 version = "0.1.0"
 description = "Checks supplier invoices against their contracts and shows the clause behind every finding"
 readme = "README.md"
+license = "MIT"
 authors = [
     { name = "Siva Uppuluri" }
 ]
@@ -11,6 +12,7 @@ dependencies = [
     "defusedxml>=0.7.1",
     "fastapi>=0.169.1",
     "httpx>=0.29.0",
+    "numpy>=2.5.5",
     "pillow>=13.0.0",
     "pydantic>=2.14.4",
     "pypdfium2>=5.16.1",
@@ -21,7 +23,7 @@ dependencies = [
 ]
 
 [build-system]
-requires = ["uv_build>=0.13.9,<0.14.0"]
+requires = ["uv_build>=0.13.9,<0.15.0"]
 build-backend = "uv_build"
 
 [tool.ruff]
@@ -40,11 +42,15 @@ typeCheckingMode = "standard"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests", "tests/e2e"]
+markers = ["live: needs the installed n8n and Qdrant, run with make test-workflow"]
+addopts = "-m 'not live' -p e2e_helpers"
 
 [dependency-groups]
 dev = [
     "axe-playwright-python>=0.1.10",
     "factur-x>=7.10",
+    "httpx2>=2.18.3",
     "lxml>=6.2.1",
     "playwright>=1.66.1",
     "pyright>=1.1.414",

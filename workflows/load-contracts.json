@@ -1,0 +1,317 @@
+{
+  "id": "loadContracts001",
+  "name": "Load contracts",
+  "nodes": [
+    {
+      "id": "loadContracts001-01",
+      "name": "Contracts changed",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "load-contracts",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "invoice-check-load",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "invoicecheckhdr1",
+          "name": "Invoice Check token"
+        }
+      }
+    },
+    {
+      "id": "loadContracts001-02",
+      "name": "Remove old clauses",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "method": "DELETE",
+        "url": "http://127.0.0.1:6333/collections/contract_clauses",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "qdrantApi",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "credentials": {
+        "qdrantApi": {
+          "id": "invoicecheckqdr1",
+          "name": "Qdrant on this computer"
+        }
+      }
+    },
+    {
+      "id": "loadContracts001-03",
+      "name": "Get the clauses",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "url": "http://127.0.0.1:8600/clauses",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "invoicecheckhdr1",
+          "name": "Invoice Check token"
+        }
+      }
+    },
+    {
+      "id": "loadContracts001-04",
+      "name": "Save in Qdrant",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.3,
+      "position": [
+        680,
+        0
+      ],
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "mode": "id",
+          "value": "contract_clauses"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "qdrantApi": {
+          "id": "invoicecheckqdr1",
+          "name": "Qdrant on this computer"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "loadContracts001-05",
+      "name": "Gemini embeddings",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        620,
+        260
+      ],
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "invoicecheckgem1",
+          "name": "Gemini API"
+        }
+      }
+    },
+    {
+      "id": "loadContracts001-06",
+      "name": "One clause, one entry",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        840,
+        260
+      ],
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.heading }}. {{ $json.text }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "supplier_id",
+                "value": "={{ $json.supplier_id }}"
+              },
+              {
+                "name": "clause_id",
+                "value": "={{ $json.clause_id }}"
+              },
+              {
+                "name": "heading",
+                "value": "={{ $json.heading }}"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "loadContracts001-07",
+      "name": "Keep clauses whole",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        840,
+        440
+      ],
+      "parameters": {
+        "chunkSize": 8000,
+        "chunkOverlap": 0,
+        "options": {}
+      }
+    },
+    {
+      "id": "loadContracts001-08",
+      "name": "Report",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1060,
+        -80
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ loaded: $input.all().length }) }}",
+        "options": {}
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "loadContracts001-09",
+      "name": "Report the problem",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1060,
+        100
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ error: JSON.stringify($json.error ?? $json) }) }}",
+        "options": {
+          "responseCode": 502
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "loadContracts001-10",
+      "name": "Note 9",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ],
+      "parameters": {
+        "content": "## Contracts into the vector database\nEvery numbered clause becomes one entry, marked with its supplier. Runs at the start, and only when a contract has changed.",
+        "width": 1320,
+        "height": 480,
+        "color": 4
+      }
+    }
+  ],
+  "connections": {
+    "Contracts changed": {
+      "main": [
+        [
+          {
+            "node": "Remove old clauses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove old clauses": {
+      "main": [
+        [
+          {
+            "node": "Get the clauses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the clauses": {
+      "main": [
+        [
+          {
+            "node": "Save in Qdrant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save in Qdrant": {
+      "main": [
+        [
+          {
+            "node": "Report",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report the problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini embeddings": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Save in Qdrant",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One clause, one entry": {
+      "ai_document": [
+        [
+          {
+            "node": "Save in Qdrant",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep clauses whole": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "One clause, one entry",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
