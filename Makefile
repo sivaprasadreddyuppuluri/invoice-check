@@ -1,6 +1,7 @@
 # Standard entry points: make setup | dev | test | lint | deploy.
-# Extra: make check-samples (measures the accuracy on the sample invoices).
-.PHONY: setup dev test lint deploy check-samples
+# Extra: make check-samples (measures the accuracy on the sample invoices) and
+# make test-workflow (tests the real n8n workflow with a stand-in for Gemini).
+.PHONY: setup dev test test-workflow lint deploy check-samples
 
 # The browser tests drive the app in Playwright's Chromium. On CI (GitHub Actions
 # sets CI=true) its system libraries are installed too; GitHub's machines don't have them.
@@ -23,6 +24,9 @@ check-samples:
 
 test:
 	uv run pytest
+
+test-workflow:
+	uv run pytest -m live
 
 lint:
 	uv run ruff check .

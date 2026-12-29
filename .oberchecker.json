@@ -4,10 +4,10 @@
   "owner": "Siva Uppuluri",
   "mode": "solo",
   "stack": "python-streamlit-fastapi",
-  "visibility": "private",
+  "visibility": "public",
   "deploy": "none",
   "url": "none",
   "region": "none",
   "last_maintained": "never",
-  "last_security_scan": "never"
+  "last_security_scan": "2026-12-29"
 }
